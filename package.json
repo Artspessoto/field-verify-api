@@ -37,7 +37,6 @@
     "anti-fraud"
   ],
   "author": "Arthur Spessoto",
-  "license": "MIT",
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/bcrypt": "6.0.0",

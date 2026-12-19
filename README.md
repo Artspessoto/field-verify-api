@@ -51,7 +51,3 @@ npm run dev
 - `npm run test:cov` — run tests with coverage
 - `npm run test:e2e` — run PostgreSQL E2E tests (requires running database)
 - `npm run seed` — create default admin user
-
-## License
-
-MIT
