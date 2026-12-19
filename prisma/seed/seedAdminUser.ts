@@ -1,52 +1,54 @@
-import { User } from "@prisma/client";
-import { hash } from "bcrypt";
-import prisma from "../../src/lib/prisma";
-import { UserBodySchema } from "../../src/schemas/user.schema";
-import { encrypt } from "../../src/utils/crypto";
+import { prisma } from "../../src/infra/database/prisma";
+import { env } from "../../src/infra/env";
+import { AesGcmPiiCipherProvider } from "../../src/infra/security/aes-gcm-pii-cipher-provider";
+import { BcryptHashProvider } from "../../src/infra/security/bcrypt-hash-provider";
 
-async function createAdminUser(): Promise<User | void> {
-  const adminData: UserBodySchema = {
-    name: "Posso ser adm?",
-    email: "admin@example.com",
-    document: "52998224725", //valid cpf for test
-    password: "admin123",
-    role: "ADMIN",
-  };
+async function seedAdminUser(): Promise<void> {
+  const adminEmail = process.env.SEED_ADMIN_EMAIL ?? "admin@fieldverify.local";
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "Admin@123456";
+  const adminDocument = "52998224725"; //valid CPF for local/dev bootstrap
 
   const existingAdmin = await prisma.user.findUnique({
-    where: { email: adminData.email },
+    where: { email: adminEmail },
   });
 
   if (existingAdmin) {
-    console.info("Admin already exists.");
+    console.info("Default supervisor admin already exists.");
     return;
   }
 
-  const hashedPassword = await hash(adminData.password, 8);
-  const cleanCpf = adminData.document.replace(/\D/g, "");
-  const encryptedCpf = encrypt(cleanCpf);
+  const hashProvider = new BcryptHashProvider(10);
+  const piiCipher = new AesGcmPiiCipherProvider(
+    env.ENCRYPTION_KEY,
+    env.HMAC_SECRET,
+  );
+
+  const cleanCpf = adminDocument.replace(/\D/g, "");
+  const passwordHash = await hashProvider.hash(adminPassword);
 
   await prisma.user.create({
     data: {
-      name: adminData.name,
-      email: adminData.email,
-      document: encryptedCpf,
-      role: adminData.role,
-      password_hash: hashedPassword,
+      name: "FieldVerify Supervisor",
+      email: adminEmail,
+      document: piiCipher.encrypt(cleanCpf),
+      document_hash: piiCipher.blindIndex(cleanCpf),
+      role: "ADMIN",
+      is_active: true,
+      email_verified_at: new Date(),
+      password_hash: passwordHash,
     },
   });
 
-  console.info(
-    `Admin created with email: ${adminData.email} and password: ${adminData.password}`,
-  );
+  console.info(`Default supervisor created: ${adminEmail}`);
 }
 
-createAdminUser()
-  .then(() => {
-    console.info("Finished.");
+seedAdminUser()
+  .then(async () => {
+    await prisma.$disconnect();
     process.exit(0);
   })
-  .catch((error) => {
-    console.error("Error to create admin:", error);
+  .catch(async (error) => {
+    console.error("Failed to seed supervisor admin:", error);
+    await prisma.$disconnect();
     process.exit(1);
   });

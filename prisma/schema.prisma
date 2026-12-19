@@ -27,7 +27,8 @@ enum TokenType {
 model User {
   id                String    @id @default(uuid())
   name              String
-  document          String    @unique
+  document          String
+  document_hash     String    @unique
   email             String    @unique
   password_hash     String
   role              Role      @default(AGENT)
@@ -37,9 +38,10 @@ model User {
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
-  tokens      Token[]
-  audits      Audit[] @relation("AgentAudits")
-  evaluations Audit[] @relation("SupervisorEvaluations")
+  tokens        Token[]
+  audits        Audit[]            @relation("AgentAudits")
+  evaluations   Audit[]            @relation("SupervisorEvaluations")
+  decision_logs AuditDecisionLog[] @relation("DecisionActor")
 
   @@map("users")
 }
@@ -54,6 +56,7 @@ model Token {
   user    User   @relation(fields: [user_id], references: [id], onDelete: Cascade)
   user_id String
 
+  @@index([user_id, type])
   @@map("tokens")
 }
 
@@ -100,11 +103,33 @@ model Audit {
   merchant    Merchant @relation(fields: [merchant_id], references: [id])
   merchant_id String
 
-  notes             String? //agent report
-  supervisor_review String? //supervisor review about agent audit
+  notes             String?
+  supervisor_review String?
 
-  photos String[]
+  photos     String[]
+  risk_score Int      @default(0)
+  risk_flags String[] @default([])
+
+  decision_logs AuditDecisionLog[]
 
   @@index([user_id, check_in_at])
+  @@index([merchant_id, status])
+  @@index([status, risk_score])
   @@map("audits")
+}
+
+model AuditDecisionLog {
+  id              String      @id @default(uuid())
+  audit_id        String
+  actor_id        String
+  previous_status AuditStatus
+  new_status      AuditStatus
+  reason          String?
+  created_at      DateTime    @default(now())
+
+  audit Audit @relation(fields: [audit_id], references: [id], onDelete: Cascade)
+  actor User  @relation("DecisionActor", fields: [actor_id], references: [id])
+
+  @@index([audit_id, created_at])
+  @@map("audit_decision_logs")
 }

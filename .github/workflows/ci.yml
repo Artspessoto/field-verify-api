@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality-and-tests:
+    name: Lint, Type-Check, Unit & HTTP Contract Tests
+    runs-on: ubuntu-latest
+
+    env:
+      NODE_ENV: test
+      PORT: 3333
+      APP_WEB_URL: http://localhost:3000
+      JWT_SECRET: ci-test-jwt-secret-key
+      ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef
+      HMAC_SECRET: abcdef0123456789abcdef0123456789
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/fieldverify?schema=public
+      AWS_REGION: us-east-1
+      AWS_S3_BUCKET: fieldverify-uploads
+      AWS_ACCESS_KEY_ID: test-key
+      AWS_SECRET_ACCESS_KEY: test-secret
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npm run prisma:generate
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npm run type-check
+
+      - name: Run unit & HTTP contract tests with coverage
+        run: npm run test:cov
+
+      - name: Build production bundle
+        run: npm run build
+
+  e2e-postgres:
+    name: PostgreSQL E2E Suite
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: fieldverify
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      NODE_ENV: test
+      PORT: 3333
+      APP_WEB_URL: http://localhost:3000
+      JWT_SECRET: ci-test-jwt-secret-key
+      ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef
+      HMAC_SECRET: abcdef0123456789abcdef0123456789
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/fieldverify?schema=public
+      AWS_REGION: us-east-1
+      AWS_S3_BUCKET: fieldverify-uploads
+      AWS_ACCESS_KEY_ID: test-key
+      AWS_SECRET_ACCESS_KEY: test-secret
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npm run prisma:generate
+
+      - name: Deploy migrations
+        run: npm run prisma:deploy
+
+      - name: Run PostgreSQL E2E suite
+        run: npm run test:e2e

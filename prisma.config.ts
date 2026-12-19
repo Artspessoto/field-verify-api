@@ -1,5 +1,10 @@
-import { env } from "./src/env/index.ts";
+import { existsSync } from "node:fs";
+import { loadEnvFile } from "node:process";
 import { defineConfig } from "prisma/config";
+
+if (existsSync(".env")) {
+  loadEnvFile(".env");
+}
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
@@ -7,6 +12,6 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: env.DATABASE_URL,
+    url: process.env.DATABASE_URL ?? "",
   },
 });
