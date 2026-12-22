@@ -10,10 +10,11 @@ Instead of relying only on documents submitted online, FieldVerify requires a fi
 
 - Modular structure organized by domain (users, merchants, audits) with a single dependency container
 - SOLID design with decoupled hash, encryption, storage, and mail providers
-- Pluggable audit risk rules that compute a risk score and risk flags on submission
+- Pluggable audit risk rules that compute a risk score and risk flags on submission and require written justification to approve high-risk audits
 - Audit state machine enforcing valid transitions and segregation of duties between agents and supervisors
+- Merchant verification with immutable check-in coordinate snapshots preventing stale approvals address changes
 - AES-256-GCM encryption with random IV and HMAC-SHA256 blind index for user CPF documents
-- Private S3/MinIO bucket using pre-signed PUT URLs for upload, object existence checks on submit, and temporary pre-signed GET URLs on read
+- Private S3/MinIO bucket with pre-signed PUT URLs, HeadObject size/MIME validation on submit, and temp pre-signed GET URLs on read
 - Immutable audit decision log table recording every evaluation and override in a database transaction
 - PostgreSQL partial unique index preventing multiple simultaneous pending audits per agent
 - Geolocation search using bounding box filtering and clamped Haversine SQL
