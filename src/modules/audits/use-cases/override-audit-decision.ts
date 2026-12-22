@@ -1,6 +1,10 @@
 import { Audit, AuditDecisionLog } from "@prisma/client";
 import { IMerchantsRepository } from "~/modules/merchants/repositories/merchants-repository";
-import { ResourceNotFoundError } from "~/shared/errors/domain-errors";
+import { IUsersRepository } from "~/modules/users/repositories/users-repository";
+import {
+  ResourceNotFoundError,
+  UserDeactivatedError,
+} from "~/shared/errors/domain-errors";
 import {
   assertAuditMatchesMerchantLocation,
   assertCanOverrideAudit,
@@ -19,6 +23,7 @@ export class OverrideAuditDecisionUseCase {
   constructor(
     private readonly auditsRepository: IAuditsRepository,
     private readonly merchantsRepository: IMerchantsRepository,
+    private readonly usersRepository: IUsersRepository,
   ) {}
 
   async execute({
@@ -30,10 +35,17 @@ export class OverrideAuditDecisionUseCase {
     audit: Audit;
     decisionLog: AuditDecisionLog;
   }> {
-    const audit = await this.auditsRepository.findById(auditId);
+    const [supervisor, audit] = await Promise.all([
+      this.usersRepository.findById(supervisorId),
+      this.auditsRepository.findById(auditId),
+    ]);
 
-    if (!audit) {
+    if (!supervisor || !audit) {
       throw new ResourceNotFoundError();
+    }
+
+    if (!supervisor.is_active) {
+      throw new UserDeactivatedError();
     }
 
     assertCanOverrideAudit(audit, supervisorId, newStatus);

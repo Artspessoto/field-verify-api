@@ -269,6 +269,15 @@ describe("HTTP Integration & Contract Suite (Fastify inject)", () => {
     });
     expect(deactivateRes.statusCode).toBe(204);
 
+    // Deactivated user is immediately blocked even with a still-valid access token
+    const deactivatedProfileRes = await app.inject({
+      method: "GET",
+      url: "/profile",
+      headers: { authorization: `Bearer ${agentToken}` },
+    });
+    expect(deactivatedProfileRes.statusCode).toBe(403);
+    expect(deactivatedProfileRes.json().code).toBe("USER_DEACTIVATED");
+
     const activateRes = await app.inject({
       method: "PATCH",
       url: `/users/${agentId}/activate`,
@@ -282,6 +291,86 @@ describe("HTTP Integration & Contract Suite (Fastify inject)", () => {
       url: "/sessions/logout",
     });
     expect(logoutRes.statusCode).toBe(204);
+  });
+
+  it("enforces token type isolation and blocks deactivated admins immediately", async () => {
+    const { adminToken } = await seedAndLoginAdmin();
+
+    // Provision a second admin and log them in
+    const sup2Res = await app.inject({
+      method: "POST",
+      url: "/users/supervisors",
+      headers: { authorization: `Bearer ${adminToken}` },
+      payload: {
+        name: "Second Supervisor",
+        email: "sup2@fieldverify.local",
+        document: "71428793860",
+        password: "SupPassword123",
+      },
+    });
+    expect(sup2Res.statusCode).toBe(201);
+    const sup2Id = sup2Res.json().user.id as string;
+
+    const sup2Login = await app.inject({
+      method: "POST",
+      url: "/sessions",
+      payload: {
+        email: "sup2@fieldverify.local",
+        password: "SupPassword123",
+      },
+    });
+    expect(sup2Login.statusCode).toBe(200);
+    const sup2AccessToken = sup2Login.json().token as string;
+    const sup2RefreshCookie = sup2Login.cookies.find(
+      (cookie) => cookie.name === "refreshToken",
+    )!;
+
+    // 1. Refresh cookie alone must NOT authenticate protected routes
+    const cookieOnlyProfile = await app.inject({
+      method: "GET",
+      url: "/profile",
+      cookies: { refreshToken: sup2RefreshCookie.value },
+    });
+    expect(cookieOnlyProfile.statusCode).toBe(401);
+
+    // 2. Refresh token sent in Authorization Bearer header must be rejected
+    const refreshAsBearer = await app.inject({
+      method: "GET",
+      url: "/profile",
+      headers: { authorization: `Bearer ${sup2RefreshCookie.value}` },
+    });
+    expect(refreshAsBearer.statusCode).toBe(401);
+
+    // 3. Access token stuffed into refreshToken cookie must be rejected on /token/refresh
+    const accessAsRefresh = await app.inject({
+      method: "PATCH",
+      url: "/token/refresh",
+      cookies: { refreshToken: sup2AccessToken },
+    });
+    expect(accessAsRefresh.statusCode).toBe(401);
+    expect(accessAsRefresh.json().code).toBe("INVALID_REFRESH_TOKEN");
+
+    // 4. Deactivated admin cannot access admin endpoints with an existing access token
+    const deactivateSup2 = await app.inject({
+      method: "PATCH",
+      url: `/users/${sup2Id}/deactivate`,
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+    expect(deactivateSup2.statusCode).toBe(204);
+
+    const blockedMerchantCreate = await app.inject({
+      method: "POST",
+      url: "/merchants",
+      headers: { authorization: `Bearer ${sup2AccessToken}` },
+      payload: {
+        name: "Unauthorized Merchant",
+        address: "Rua X, 1",
+        tax_identification: "11.222.333/0001-81",
+        ...MERCHANT_COORDS,
+      },
+    });
+    expect(blockedMerchantCreate.statusCode).toBe(403);
+    expect(blockedMerchantCreate.json().code).toBe("USER_DEACTIVATED");
   });
 
   it("enforces AGENT/ADMIN RBAC and runs end-to-end merchant + anti-fraud audit HTTP workflow", async () => {

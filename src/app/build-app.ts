@@ -10,6 +10,7 @@ import { env } from "~/infra/env";
 import { authPlugin } from "~/infra/http/auth-plugin";
 import { errorHandler } from "~/infra/http/error-handler";
 import { healthRoutes } from "~/infra/http/health.routes";
+import { createVerifyJWT } from "~/infra/http/middlewares/verify-jwt";
 import { swaggerPlugin } from "~/infra/http/swagger-plugin";
 import { auditsRoutes } from "~/modules/audits/http/audits.routes";
 import { merchantsRoutes } from "~/modules/merchants/http/merchants.routes";
@@ -53,12 +54,17 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   app.register(authPlugin);
   app.register(swaggerPlugin);
 
+  const verifyJWT = createVerifyJWT(container.findAuthUser);
+
   app.register(healthRoutes, {
     checkDatabase: container.checkDatabase,
   });
-  app.register(usersRoutes, { usersModule: container.users });
-  app.register(merchantsRoutes, { merchantsModule: container.merchants });
-  app.register(auditsRoutes, { auditsModule: container.audits });
+  app.register(usersRoutes, { usersModule: container.users, verifyJWT });
+  app.register(merchantsRoutes, {
+    merchantsModule: container.merchants,
+    verifyJWT,
+  });
+  app.register(auditsRoutes, { auditsModule: container.audits, verifyJWT });
 
   app.setErrorHandler(errorHandler);
 

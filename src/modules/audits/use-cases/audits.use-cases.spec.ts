@@ -473,6 +473,20 @@ describe("Audits Module Use Cases", () => {
           justification: "Attempt to override stale audit to approved.",
         }),
       ).rejects.toBeInstanceOf(StaleMerchantLocationError);
+
+      // Deactivated supervisor cannot evaluate or override decisions
+      const supervisor = (await ctx.usersRepository.findById(supervisorId))!;
+      supervisor.is_active = false;
+      await ctx.usersRepository.save(supervisor);
+
+      await expect(
+        ctx.container.audits.overrideAuditDecision.execute({
+          auditId: audit.id,
+          supervisorId,
+          newStatus: "FRAUD_SUSPECT",
+          justification: "Deactivated supervisor attempt.",
+        }),
+      ).rejects.toBeInstanceOf(UserDeactivatedError);
     });
   });
 });

@@ -1,6 +1,6 @@
 import { FastifyInstance } from "fastify";
 import { ZodTypeProvider } from "fastify-type-provider-zod";
-import { verifyJWT } from "~/infra/http/middlewares/verify-jwt";
+import { VerifyJWTHook } from "~/infra/http/middlewares/verify-jwt";
 import { verifyUserRole } from "~/infra/http/middlewares/verify-user-role";
 import { MerchantsModule } from "../merchants.container";
 import {
@@ -13,11 +13,12 @@ import {
 
 export interface MerchantsRoutesOptions {
   merchantsModule: MerchantsModule;
+  verifyJWT: VerifyJWTHook;
 }
 
 export async function merchantsRoutes(
   app: FastifyInstance,
-  { merchantsModule }: MerchantsRoutesOptions,
+  { merchantsModule, verifyJWT }: MerchantsRoutesOptions,
 ) {
   const typedApp = app.withTypeProvider<ZodTypeProvider>();
   const adminOnly = { onRequest: [verifyUserRole("ADMIN")] };

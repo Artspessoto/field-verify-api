@@ -1,6 +1,6 @@
 import { FastifyInstance } from "fastify";
 import { ZodTypeProvider } from "fastify-type-provider-zod";
-import { verifyJWT } from "~/infra/http/middlewares/verify-jwt";
+import { VerifyJWTHook } from "~/infra/http/middlewares/verify-jwt";
 import { verifyUserRole } from "~/infra/http/middlewares/verify-user-role";
 import { AuditsModule } from "../audits.container";
 import {
@@ -16,11 +16,12 @@ import {
 
 export interface AuditsRoutesOptions {
   auditsModule: AuditsModule;
+  verifyJWT: VerifyJWTHook;
 }
 
 export async function auditsRoutes(
   app: FastifyInstance,
-  { auditsModule }: AuditsRoutesOptions,
+  { auditsModule, verifyJWT }: AuditsRoutesOptions,
 ) {
   const typedApp = app.withTypeProvider<ZodTypeProvider>();
   const agentOnly = { onRequest: [verifyUserRole("AGENT")] };

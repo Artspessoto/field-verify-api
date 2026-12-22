@@ -61,10 +61,12 @@ export function createAuditsModule(deps: AuditsModuleDeps) {
     evaluateAudit: new EvaluateAuditUseCase(
       deps.auditsRepository,
       deps.merchantsRepository,
+      deps.usersRepository,
     ),
     overrideAuditDecision: new OverrideAuditDecisionUseCase(
       deps.auditsRepository,
       deps.merchantsRepository,
+      deps.usersRepository,
     ),
   };
 }

@@ -1,5 +1,6 @@
 import { checkDatabaseHealth } from "~/infra/database/prisma";
 import { env } from "~/infra/env";
+import { AuthUserLoader } from "~/infra/http/middlewares/verify-jwt";
 import { IMailProvider } from "~/infra/mail/mail-provider";
 import { InMemoryMailProvider } from "~/infra/mail/in-memory-mail-provider";
 import { NodemailerMailProvider } from "~/infra/mail/nodemailer-mail-provider";
@@ -42,6 +43,7 @@ export interface AppContainer {
   merchants: MerchantsModule;
   audits: AuditsModule;
   checkDatabase: () => Promise<boolean>;
+  findAuthUser: AuthUserLoader;
 }
 
 export interface RawContainerDependencies {
@@ -79,6 +81,17 @@ export function buildContainerFromDeps(
       storageProvider: deps.storageProvider,
     }),
     checkDatabase: deps.checkDatabase,
+    findAuthUser: async (userId: string) => {
+      const user = await deps.usersRepository.findById(userId);
+      if (!user) {
+        return null;
+      }
+      return {
+        id: user.id,
+        role: user.role,
+        is_active: user.is_active,
+      };
+    },
   };
 }
 

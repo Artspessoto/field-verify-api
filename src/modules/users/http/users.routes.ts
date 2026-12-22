@@ -4,7 +4,7 @@ import {
   clearRefreshTokenCookie,
   setRefreshTokenCookie,
 } from "~/infra/http/cookie-utils";
-import { verifyJWT } from "~/infra/http/middlewares/verify-jwt";
+import { VerifyJWTHook } from "~/infra/http/middlewares/verify-jwt";
 import { verifyUserRole } from "~/infra/http/middlewares/verify-user-role";
 import { InvalidRefreshTokenError } from "~/shared/errors/domain-errors";
 import {
@@ -28,6 +28,7 @@ import { UsersModule } from "../users.container";
 
 export interface UsersRoutesOptions {
   usersModule: UsersModule;
+  verifyJWT: VerifyJWTHook;
 }
 
 const strictAuthRateLimit = {
@@ -39,7 +40,7 @@ const strictAuthRateLimit = {
 
 export async function usersRoutes(
   app: FastifyInstance,
-  { usersModule }: UsersRoutesOptions,
+  { usersModule, verifyJWT }: UsersRoutesOptions,
 ) {
   const typedApp = app.withTypeProvider<ZodTypeProvider>();
 
@@ -59,12 +60,12 @@ export async function usersRoutes(
       const { user } = await usersModule.authenticate.execute(request.body);
 
       const token = await reply.jwtSign(
-        { role: user.role },
+        { role: user.role, type: "access" },
         { sign: { sub: user.id } },
       );
 
       const refreshToken = await reply.jwtSign(
-        { role: user.role },
+        { role: user.role, type: "refresh" },
         { sign: { sub: user.id, expiresIn: "7d" } },
       );
 
@@ -83,17 +84,21 @@ export async function usersRoutes(
         throw new InvalidRefreshTokenError();
       }
 
+      if (request.user.type !== "refresh") {
+        throw new InvalidRefreshTokenError();
+      }
+
       const { user } = await usersModule.refreshSession.execute({
         userId: request.user.sub,
       });
 
       const token = await reply.jwtSign(
-        { role: user.role },
+        { role: user.role, type: "access" },
         { sign: { sub: user.id } },
       );
 
       const refreshToken = await reply.jwtSign(
-        { role: user.role },
+        { role: user.role, type: "refresh" },
         { sign: { sub: user.id, expiresIn: "7d" } },
       );
 
