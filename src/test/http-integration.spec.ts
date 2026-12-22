@@ -479,6 +479,19 @@ describe("HTTP Integration & Contract Suite (Fastify inject)", () => {
     expect(checkInRes.json().audit.status).toBe("PENDING");
     const auditId = checkInRes.json().audit.id as string;
 
+    // Agent can request a single upload URL (e.g., retrying one failed photo)
+    const singleUploadRes = await app.inject({
+      method: "POST",
+      url: `/audits/${auditId}/upload-url`,
+      headers: { authorization: `Bearer ${agentToken}` },
+      payload: {
+        files: [{ fileName: "retry..photo.jpg", contentType: "image/jpeg" }],
+      },
+    });
+    expect(singleUploadRes.statusCode).toBe(200);
+    expect(singleUploadRes.json().uploads).toHaveLength(1);
+    expect(singleUploadRes.json().uploads[0].objectKey).not.toContain("..");
+
     // Agent requests 3 pre-signed upload URLs
     const uploadRes = await app.inject({
       method: "POST",

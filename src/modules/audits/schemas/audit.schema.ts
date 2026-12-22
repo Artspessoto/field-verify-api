@@ -112,7 +112,7 @@ export const uploadPhotosBodySchema = z.object({
           ),
       }),
     )
-    .min(3, "You must request upload URLs for at least 3 photos.")
+    .min(1, "You must request at least 1 upload URL.")
     .max(10, "You can request at most 10 upload URLs per batch."),
 });
 

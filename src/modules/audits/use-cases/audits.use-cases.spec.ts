@@ -179,15 +179,15 @@ describe("Audits Module Use Cases", () => {
         userLongitude: MERCHANT_COORDS.longitude,
       });
 
-      // Upload URL generation sanitizes traversal characters
+      // Upload URL generation sanitizes traversal characters and consecutive dots
       const { uploads } = await ctx.container.audits.generateUploadUrls.execute(
         {
           userId: agentId,
           auditId: audit.id,
           files: [
-            { fileName: "../../frontage.jpg", contentType: "image/jpeg" },
+            { fileName: "../../frontage..1.jpg", contentType: "image/jpeg" },
             { fileName: "interior.png", contentType: "image/png" },
-            { fileName: "proof.webp", contentType: "image/webp" },
+            { fileName: "...webp", contentType: "image/webp" },
           ],
         },
       );

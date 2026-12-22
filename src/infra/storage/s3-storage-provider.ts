@@ -21,9 +21,14 @@ export interface S3StorageConfig {
   endpointUrl?: string;
 }
 
+const ALLOWED_IMAGE_CONTENT_TYPE = /^image\/(jpeg|jpg|png|webp|heic)$/i;
+
 export function sanitizeFileName(rawFileName: string): string {
   const baseName = path.basename(rawFileName).trim();
-  const sanitized = baseName.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const sanitized = baseName
+    .replace(/[^a-zA-Z0-9._-]/g, "_")
+    .replace(/\.{2,}/g, ".")
+    .replace(/^\.+/, "");
   return sanitized.length > 0 ? sanitized.slice(0, 120) : "evidence.bin";
 }
 
@@ -78,13 +83,22 @@ export class S3StorageProvider implements IStorageProvider {
 
   async exists(objectKey: string): Promise<boolean> {
     try {
-      await this.client.send(
+      const head = await this.client.send(
         new HeadObjectCommand({
           Bucket: this.bucket,
           Key: objectKey,
         }),
       );
-      return true;
+
+      const hasContent =
+        typeof head.ContentLength === "number" && head.ContentLength > 0;
+      const mimeType =
+        typeof head.ContentType === "string"
+          ? head.ContentType.split(";")[0].trim()
+          : "";
+      const isAllowedImage = ALLOWED_IMAGE_CONTENT_TYPE.test(mimeType);
+
+      return hasContent && isAllowedImage;
     } catch (err: unknown) {
       const statusCode =
         typeof err === "object" &&
