@@ -22,6 +22,9 @@ export class PrismaMerchantsRepository implements IMerchantsRepository {
         latitude: merchant.latitude,
         longitude: merchant.longitude,
         is_active: merchant.is_active,
+        verification_status: merchant.verification_status,
+        verified_at: merchant.verified_at,
+        last_decision_audit_id: merchant.last_decision_audit_id,
       },
     });
   }

@@ -102,6 +102,9 @@ model Audit {
   check_in_lat  Float
   check_in_long Float
 
+  merchant_lat  Float
+  merchant_long Float
+
   check_out_lat  Float?
   check_out_long Float?
 

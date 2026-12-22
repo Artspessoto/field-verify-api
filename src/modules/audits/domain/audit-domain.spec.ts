@@ -38,6 +38,8 @@ describe("AuditRiskAnalyzer (OCP Strategy Engine)", () => {
       user_id: "other-agent",
       check_in_lat: -23.561414,
       check_in_long: -46.655881,
+      merchant_lat: -23.561414,
+      merchant_long: -46.655881,
       status: "FRAUD_SUSPECT",
     });
 

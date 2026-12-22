@@ -86,6 +86,8 @@ export class CheckInUseCase {
       user_id: userId,
       check_in_lat: userLatitude,
       check_in_long: userLongitude,
+      merchant_lat: merchant.latitude,
+      merchant_long: merchant.longitude,
     });
 
     return { audit };

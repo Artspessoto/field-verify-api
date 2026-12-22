@@ -58,9 +58,13 @@ export function createAuditsModule(deps: AuditsModuleDeps) {
       deps.auditsRepository,
     ),
     searchAudits: new SearchAuditsUseCase(deps.auditsRepository),
-    evaluateAudit: new EvaluateAuditUseCase(deps.auditsRepository),
+    evaluateAudit: new EvaluateAuditUseCase(
+      deps.auditsRepository,
+      deps.merchantsRepository,
+    ),
     overrideAuditDecision: new OverrideAuditDecisionUseCase(
       deps.auditsRepository,
+      deps.merchantsRepository,
     ),
   };
 }

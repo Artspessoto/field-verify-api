@@ -1,6 +1,7 @@
 import {
   Audit,
   AuditStatus,
+  Merchant,
   MerchantVerificationStatus,
   Role,
 } from "@prisma/client";
@@ -12,6 +13,7 @@ import {
   MinimumPhotosRequiredError,
   SameAuditStatusError,
   SelfEvaluationNotAllowedError,
+  StaleMerchantLocationError,
   SupervisorReviewRequiredError,
   UnauthorizedAuditAccessError,
 } from "~/shared/errors/domain-errors";
@@ -130,5 +132,22 @@ export function assertCanOverrideAudit(
 
   if (audit.status === newStatus) {
     throw new SameAuditStatusError();
+  }
+}
+
+export function assertAuditMatchesMerchantLocation(
+  audit: Audit,
+  merchant: Merchant,
+  targetStatus: DecisionStatus,
+): void {
+  if (targetStatus !== "APPROVED") {
+    return;
+  }
+
+  const latChanged = audit.merchant_lat !== merchant.latitude;
+  const longChanged = audit.merchant_long !== merchant.longitude;
+
+  if (latChanged || longChanged) {
+    throw new StaleMerchantLocationError();
   }
 }

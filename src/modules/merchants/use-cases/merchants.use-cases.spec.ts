@@ -134,4 +134,59 @@ describe("Merchants Module Use Cases", () => {
       }),
     ).rejects.toBeInstanceOf(ResourceNotFoundError);
   });
+
+  it("resets verification status when address or coordinates change, but preserves it on non-location updates", async () => {
+    const { merchant } = await ctx.container.merchants.registerMerchant.execute(
+      {
+        name: "Farmacia Vida",
+        address: "Rua X, 100",
+        tax_identification: "11222333000181",
+        latitude: -23.561414,
+        longitude: -46.655881,
+      },
+    );
+
+    const verifiedAt = new Date("2026-06-15T15:00:00.000Z");
+    merchant.verification_status = "VERIFIED";
+    merchant.verified_at = verifiedAt;
+    merchant.last_decision_audit_id = "audit-123";
+    await ctx.merchantsRepository.save(merchant);
+
+    // Updating only name keeps verification status intact
+    const renamed = await ctx.container.merchants.updateMerchantInfo.execute({
+      id: merchant.id,
+      name: "Farmacia Vida Nova",
+    });
+    expect(renamed.merchant.verification_status).toBe("VERIFIED");
+    expect(renamed.merchant.verified_at).toEqual(verifiedAt);
+    expect(renamed.merchant.last_decision_audit_id).toBe("audit-123");
+
+    // Updating coordinates resets verification status
+    const relocated = await ctx.container.merchants.updateMerchantInfo.execute({
+      id: merchant.id,
+      address: "Rua Y, 200",
+      latitude: -23.57,
+      longitude: -46.66,
+    });
+    expect(relocated.merchant.verification_status).toBe("UNVERIFIED");
+    expect(relocated.merchant.verified_at).toBeNull();
+    expect(relocated.merchant.last_decision_audit_id).toBeNull();
+
+    // Updating coordinates on a FRAUD_SUSPECT merchant does not clear the fraud flag
+    relocated.merchant.verification_status = "FRAUD_SUSPECT";
+    relocated.merchant.last_decision_audit_id = "fraud-audit-1";
+    await ctx.merchantsRepository.save(relocated.merchant);
+
+    const fraudRelocated =
+      await ctx.container.merchants.updateMerchantInfo.execute({
+        id: merchant.id,
+        address: "Rua Z, 300",
+        latitude: -23.58,
+        longitude: -46.67,
+      });
+    expect(fraudRelocated.merchant.verification_status).toBe("FRAUD_SUSPECT");
+    expect(fraudRelocated.merchant.last_decision_audit_id).toBe(
+      "fraud-audit-1",
+    );
+  });
 });

@@ -285,6 +285,17 @@ export class SameAuditStatusError extends AppError {
   }
 }
 
+export class StaleMerchantLocationError extends AppError {
+  public readonly statusCode = 409;
+  public readonly code = "STALE_MERCHANT_LOCATION";
+
+  constructor() {
+    super(
+      "Cannot approve this audit because the merchant's registered coordinates changed after check-in.",
+    );
+  }
+}
+
 export class InvalidEncryptionKeyError extends AppError {
   public readonly statusCode = 500;
   public readonly code = "INVALID_ENCRYPTION_KEY";

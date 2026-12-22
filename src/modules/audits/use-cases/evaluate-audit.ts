@@ -1,6 +1,8 @@
 import { Audit, AuditDecisionLog } from "@prisma/client";
+import { IMerchantsRepository } from "~/modules/merchants/repositories/merchants-repository";
 import { ResourceNotFoundError } from "~/shared/errors/domain-errors";
 import {
+  assertAuditMatchesMerchantLocation,
   assertCanEvaluateAudit,
   DecisionStatus,
 } from "../domain/audit-state-machine";
@@ -14,7 +16,10 @@ export interface EvaluateAuditInput {
 }
 
 export class EvaluateAuditUseCase {
-  constructor(private readonly auditsRepository: IAuditsRepository) {}
+  constructor(
+    private readonly auditsRepository: IAuditsRepository,
+    private readonly merchantsRepository: IMerchantsRepository,
+  ) {}
 
   async execute({
     auditId,
@@ -32,6 +37,13 @@ export class EvaluateAuditUseCase {
     }
 
     assertCanEvaluateAudit(audit, supervisorId, status, supervisorReview);
+
+    const merchant = await this.merchantsRepository.findById(audit.merchant_id);
+    if (!merchant) {
+      throw new ResourceNotFoundError();
+    }
+
+    assertAuditMatchesMerchantLocation(audit, merchant, status);
 
     const previousStatus = audit.status;
     const normalizedReview = supervisorReview?.trim() || null;

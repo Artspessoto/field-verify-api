@@ -1,6 +1,8 @@
 import { Audit, AuditDecisionLog } from "@prisma/client";
+import { IMerchantsRepository } from "~/modules/merchants/repositories/merchants-repository";
 import { ResourceNotFoundError } from "~/shared/errors/domain-errors";
 import {
+  assertAuditMatchesMerchantLocation,
   assertCanOverrideAudit,
   DecisionStatus,
 } from "../domain/audit-state-machine";
@@ -14,7 +16,10 @@ export interface OverrideAuditDecisionInput {
 }
 
 export class OverrideAuditDecisionUseCase {
-  constructor(private readonly auditsRepository: IAuditsRepository) {}
+  constructor(
+    private readonly auditsRepository: IAuditsRepository,
+    private readonly merchantsRepository: IMerchantsRepository,
+  ) {}
 
   async execute({
     auditId,
@@ -32,6 +37,13 @@ export class OverrideAuditDecisionUseCase {
     }
 
     assertCanOverrideAudit(audit, supervisorId, newStatus);
+
+    const merchant = await this.merchantsRepository.findById(audit.merchant_id);
+    if (!merchant) {
+      throw new ResourceNotFoundError();
+    }
+
+    assertAuditMatchesMerchantLocation(audit, merchant, newStatus);
 
     const previousStatus = audit.status;
     const normalizedJustification = justification.trim();

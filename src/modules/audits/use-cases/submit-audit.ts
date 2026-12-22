@@ -77,9 +77,10 @@ export class SubmitAuditUseCase {
       throw new ResourceNotFoundError();
     }
 
+    //agent location (check-out) x merchant location snapshot (from check-in)
     const distance = getDistanceBetweenCoordinates(
       { latitude: userLatitude, longitude: userLongitude },
-      { latitude: merchant.latitude, longitude: merchant.longitude },
+      { latitude: audit.merchant_lat, longitude: audit.merchant_long },
     );
 
     if (distance > AUDIT_POLICY_CONSTANTS.MAX_DISTANCE_KM) {

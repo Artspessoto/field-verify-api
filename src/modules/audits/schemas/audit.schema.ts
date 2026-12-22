@@ -38,6 +38,8 @@ export const auditResponseSchema = z.object({
   risk_flags: z.array(z.string()),
   check_in_lat: z.number(),
   check_in_long: z.number(),
+  merchant_lat: z.number(),
+  merchant_long: z.number(),
   check_out_lat: z.number().nullable(),
   check_out_long: z.number().nullable(),
   check_in_at: z.coerce.date(),

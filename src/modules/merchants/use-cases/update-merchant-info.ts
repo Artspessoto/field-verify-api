@@ -44,11 +44,22 @@ export class UpdateMerchantInfoUseCase {
       throw new IncompleteAddressUpdateError();
     }
 
+    const locationChanged =
+      (address !== undefined && address !== merchant.address) ||
+      (latitude !== undefined && latitude !== merchant.latitude) ||
+      (longitude !== undefined && longitude !== merchant.longitude);
+
     if (name !== undefined) merchant.name = name.trim();
     if (address !== undefined) merchant.address = address;
     if (latitude !== undefined) merchant.latitude = latitude;
     if (longitude !== undefined) merchant.longitude = longitude;
     if (isActive !== undefined) merchant.is_active = isActive;
+
+    if (locationChanged && merchant.verification_status !== "FRAUD_SUSPECT") {
+      merchant.verification_status = "UNVERIFIED";
+      merchant.verified_at = null;
+      merchant.last_decision_audit_id = null;
+    }
 
     const updatedMerchant = await this.merchantsRepository.save(merchant);
     return { merchant: updatedMerchant };

@@ -43,6 +43,8 @@ export class InMemoryAuditsRepository implements IAuditsRepository {
       updated_at: now,
       check_in_lat: data.check_in_lat,
       check_in_long: data.check_in_long,
+      merchant_lat: data.merchant_lat,
+      merchant_long: data.merchant_long,
       check_out_lat: data.check_out_lat ?? null,
       check_out_long: data.check_out_long ?? null,
       user_id: data.user_id,

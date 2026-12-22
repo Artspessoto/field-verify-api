@@ -14,6 +14,7 @@ import {
   MinimumStayTimeNotMetError,
   SameAuditStatusError,
   SelfEvaluationNotAllowedError,
+  StaleMerchantLocationError,
   SupervisorReviewRequiredError,
   UnauthorizedAuditAccessError,
   UserDeactivatedError,
@@ -379,6 +380,99 @@ describe("Audits Module Use Cases", () => {
         page: 1,
       });
       expect(history.totalCount).toBe(1);
+    });
+
+    it("uses check-in merchant coordinate snapshot on submit and blocks approving audits with stale merchant coordinates", async () => {
+      const { audit } = await ctx.container.audits.checkIn.execute({
+        userId: agentId,
+        merchantId,
+        userLatitude: MERCHANT_COORDS.latitude,
+        userLongitude: MERCHANT_COORDS.longitude,
+      });
+
+      expect(audit.merchant_lat).toBe(MERCHANT_COORDS.latitude);
+      expect(audit.merchant_long).toBe(MERCHANT_COORDS.longitude);
+
+      const { uploads } = await ctx.container.audits.generateUploadUrls.execute(
+        {
+          userId: agentId,
+          auditId: audit.id,
+          files: [
+            { fileName: "a.jpg", contentType: "image/jpeg" },
+            { fileName: "b.jpg", contentType: "image/jpeg" },
+            { fileName: "c.jpg", contentType: "image/jpeg" },
+          ],
+        },
+      );
+      const photoKeys = uploads.map((u) => u.objectKey);
+      for (const key of photoKeys) {
+        ctx.storageProvider.markUploaded(key);
+      }
+
+      // Admin changes merchant location while the field visit is in progress
+      const newCoords = { latitude: -23.58, longitude: -46.68 };
+      await ctx.container.merchants.updateMerchantInfo.execute({
+        id: merchantId,
+        address: "Rua Nova, 500",
+        latitude: newCoords.latitude,
+        longitude: newCoords.longitude,
+      });
+
+      vi.advanceTimersByTime(25 * 60 * 1000);
+
+      // Agent checking out at the NEW coordinates fails against the check-in snapshot
+      await expect(
+        ctx.container.audits.submitAudit.execute({
+          auditId: audit.id,
+          userId: agentId,
+          photos: photoKeys,
+          notes: "Checked location thoroughly.",
+          userLatitude: newCoords.latitude,
+          userLongitude: newCoords.longitude,
+        }),
+      ).rejects.toBeInstanceOf(MaxDistanceError);
+
+      // Agent checking out at the original snapshotted location succeeds
+      const { audit: submitted } =
+        await ctx.container.audits.submitAudit.execute({
+          auditId: audit.id,
+          userId: agentId,
+          photos: photoKeys,
+          notes: "Checked original location thoroughly.",
+          userLatitude: MERCHANT_COORDS.latitude,
+          userLongitude: MERCHANT_COORDS.longitude,
+        });
+      expect(submitted.status).toBe("IN_REVIEW");
+
+      // Approving an audit whose merchant coordinates have since changed is blocked
+      await expect(
+        ctx.container.audits.evaluateAudit.execute({
+          auditId: audit.id,
+          supervisorId,
+          status: "APPROVED",
+          supervisorReview: "Trying to approve stale address audit.",
+        }),
+      ).rejects.toBeInstanceOf(StaleMerchantLocationError);
+
+      // Rejecting or flagging as fraud is still allowed
+      const { audit: rejected } =
+        await ctx.container.audits.evaluateAudit.execute({
+          auditId: audit.id,
+          supervisorId,
+          status: "REJECTED",
+          supervisorReview: "Merchant relocated before review completed.",
+        });
+      expect(rejected.status).toBe("REJECTED");
+
+      // Overriding a stale-location audit to APPROVED is also blocked
+      await expect(
+        ctx.container.audits.overrideAuditDecision.execute({
+          auditId: audit.id,
+          supervisorId,
+          newStatus: "APPROVED",
+          justification: "Attempt to override stale audit to approved.",
+        }),
+      ).rejects.toBeInstanceOf(StaleMerchantLocationError);
     });
   });
 });
