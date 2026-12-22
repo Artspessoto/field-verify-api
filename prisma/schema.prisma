@@ -19,6 +19,13 @@ enum AuditStatus {
   FRAUD_SUSPECT
 }
 
+enum MerchantVerificationStatus {
+  UNVERIFIED
+  VERIFIED
+  REJECTED
+  FRAUD_SUSPECT
+}
+
 enum TokenType {
   EMAIL_VERIFICATION
   PASSWORD_RESET
@@ -68,13 +75,17 @@ model Merchant {
   latitude           Float
   longitude          Float
   is_active          Boolean @default(true)
+  verification_status MerchantVerificationStatus @default(UNVERIFIED)
+  last_decision_audit_id String? //which audition apply the actual status
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
+  verified_at DateTime?
   audits     Audit[]
 
   @@index([latitude, longitude])
   @@index([tax_identification])
+  @@index([verification_status])
   @@map("merchants")
 }
 

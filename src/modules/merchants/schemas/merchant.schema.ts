@@ -1,6 +1,13 @@
 import { cnpj } from "cpf-cnpj-validator";
 import { z } from "zod";
 
+export const allVerificationStatusEnum = z.enum([
+  "UNVERIFIED",
+  "VERIFIED",
+  "REJECTED",
+  "FRAUD_SUSPECT",
+]);
+
 export const merchantSchema = z.object({
   name: z.string().trim().min(3, "Name must contain at least 3 characters."),
   address: z.string().trim().nullable().default(null),
@@ -25,8 +32,11 @@ export const merchantResponseSchema = z.object({
   latitude: z.number(),
   longitude: z.number(),
   is_active: z.boolean(),
+  verification_status: allVerificationStatusEnum,
+  last_decision_audit_id: z.uuid().nullable(),
   created_at: z.coerce.date(),
   updated_at: z.coerce.date(),
+  verified_at: z.coerce.date().nullable(),
 });
 
 export const updateMerchantSchema = z.object({
@@ -59,6 +69,7 @@ export const searchMerchantQuerySchema = z.object({
     if (val === "false") return false;
     return undefined;
   }, z.boolean().optional()),
+  verification_status: allVerificationStatusEnum.optional(),
 });
 
 export const nearbyMerchantsQuerySchema = z.object({

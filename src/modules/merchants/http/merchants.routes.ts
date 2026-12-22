@@ -44,6 +44,7 @@ export async function merchantsRoutes(
           query: req.query.query,
           page: req.query.page,
           isActive: req.query.is_active,
+          verificationStatus: req.query.verification_status,
         });
 
       return reply.status(200).send({ merchants, totalCount });

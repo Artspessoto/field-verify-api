@@ -1,4 +1,9 @@
-import { Audit, AuditStatus, Role } from "@prisma/client";
+import {
+  Audit,
+  AuditStatus,
+  MerchantVerificationStatus,
+  Role,
+} from "@prisma/client";
 import {
   AuditAlreadySubmittedError,
   AuditNotEvaluatedError,
@@ -12,6 +17,15 @@ import {
 } from "~/shared/errors/domain-errors";
 
 export type DecisionStatus = "APPROVED" | "REJECTED" | "FRAUD_SUSPECT";
+
+export const AUDIT_TO_MERCHANT_STATUS: Record<
+  DecisionStatus,
+  MerchantVerificationStatus
+> = {
+  APPROVED: "VERIFIED",
+  REJECTED: "REJECTED",
+  FRAUD_SUSPECT: "FRAUD_SUSPECT",
+};
 
 export const AUDIT_POLICY_CONSTANTS = {
   MAX_DISTANCE_KM: 0.1, //100m
@@ -89,7 +103,9 @@ export function assertCanEvaluateAudit(
   }
 
   const requiresJustification =
-    targetStatus === "REJECTED" || targetStatus === "FRAUD_SUSPECT";
+    targetStatus === "REJECTED" ||
+    targetStatus === "FRAUD_SUSPECT" ||
+    audit.risk_score >= 40; //audit with risk with high score requires a justification
   if (
     requiresJustification &&
     (!supervisorReview || supervisorReview.trim().length < 10)

@@ -1,4 +1,4 @@
-import { Merchant, Prisma } from "@prisma/client";
+import { Merchant, MerchantVerificationStatus, Prisma } from "@prisma/client";
 import { prisma } from "~/infra/database/prisma";
 import {
   IMerchantsRepository,
@@ -58,8 +58,11 @@ export class PrismaMerchantsRepository implements IMerchantsRepository {
         tax_identification,
         latitude,
         longitude,
+        verification_status,
+        last_decision_audit_id,
         created_at,
         updated_at,
+        verified_at,
         is_active
       FROM (
         SELECT
@@ -69,8 +72,11 @@ export class PrismaMerchantsRepository implements IMerchantsRepository {
           tax_identification,
           latitude,
           longitude,
+          verification_status,
+          last_decision_audit_id,
           created_at,
           updated_at,
+          verified_at,
           is_active,
           (
             6371 * acos(
@@ -99,24 +105,30 @@ export class PrismaMerchantsRepository implements IMerchantsRepository {
     query: string,
     page: number,
     isActive?: boolean,
+    verificationStatus?: MerchantVerificationStatus,
   ): Promise<Merchant[]> {
     return prisma.merchant.findMany({
-      where: this.buildSearchWhere(query, isActive),
+      where: this.buildSearchWhere(query, isActive, verificationStatus),
       orderBy: { created_at: "desc" },
       take: 20,
       skip: (page - 1) * 20,
     });
   }
 
-  async countMany(query: string, isActive?: boolean): Promise<number> {
+  async countMany(
+    query: string,
+    isActive?: boolean,
+    verificationStatus?: MerchantVerificationStatus,
+  ): Promise<number> {
     return prisma.merchant.count({
-      where: this.buildSearchWhere(query, isActive),
+      where: this.buildSearchWhere(query, isActive, verificationStatus),
     });
   }
 
   private buildSearchWhere(
     query: string,
     isActive?: boolean,
+    verificationStatus?: MerchantVerificationStatus,
   ): Prisma.MerchantWhereInput {
     const trimmed = query.trim();
     const digitsOnly = trimmed.replace(/\D/g, "");
@@ -134,6 +146,7 @@ export class PrismaMerchantsRepository implements IMerchantsRepository {
 
     return {
       is_active: isActive,
+      verification_status: verificationStatus,
       OR: orFilters.length > 0 ? orFilters : undefined,
     };
   }

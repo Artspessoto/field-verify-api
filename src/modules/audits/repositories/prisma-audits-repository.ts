@@ -5,6 +5,10 @@ import {
   RecordAuditDecisionInput,
   SearchAuditsFilter,
 } from "./audits-repository";
+import {
+  AUDIT_TO_MERCHANT_STATUS,
+  DecisionStatus,
+} from "../domain/audit-state-machine";
 
 function getUtcDayBounds(date: Date): { start: Date; end: Date } {
   const start = new Date(
@@ -157,6 +161,15 @@ export class PrismaAuditsRepository implements IAuditsRepository {
           previous_status: previousStatus,
           new_status: newStatus,
           reason,
+        },
+      }),
+      prisma.merchant.update({
+        where: { id: audit.merchant_id },
+        data: {
+          verification_status:
+            AUDIT_TO_MERCHANT_STATUS[newStatus as DecisionStatus],
+          verified_at: newStatus === "APPROVED" ? new Date() : null,
+          last_decision_audit_id: audit.id,
         },
       }),
     ]);

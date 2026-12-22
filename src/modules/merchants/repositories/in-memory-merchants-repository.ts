@@ -1,4 +1,4 @@
-import { Merchant, Prisma } from "@prisma/client";
+import { Merchant, MerchantVerificationStatus, Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { getDistanceBetweenCoordinates } from "~/shared/geo/get-distance-between-coordinates";
 import {
@@ -19,8 +19,11 @@ export class InMemoryMerchantsRepository implements IMerchantsRepository {
       latitude: data.latitude,
       longitude: data.longitude,
       is_active: data.is_active ?? true,
+      verification_status: data.verification_status ?? "UNVERIFIED",
+      last_decision_audit_id: data.last_decision_audit_id ?? null,
       created_at: now,
       updated_at: now,
+      verified_at: data.verified_at ? new Date(data.verified_at) : null,
     };
 
     this.items.push(merchant);
@@ -67,21 +70,39 @@ export class InMemoryMerchantsRepository implements IMerchantsRepository {
     query: string,
     page: number,
     isActive?: boolean,
+    verificationStatus?: MerchantVerificationStatus,
   ): Promise<Merchant[]> {
-    return this.filterItems(query, isActive).slice((page - 1) * 20, page * 20);
+    return this.filterItems(query, isActive, verificationStatus).slice(
+      (page - 1) * 20,
+      page * 20,
+    );
   }
 
-  async countMany(query: string, isActive?: boolean): Promise<number> {
-    return this.filterItems(query, isActive).length;
+  async countMany(
+    query: string,
+    isActive?: boolean,
+    verificationStatus?: MerchantVerificationStatus,
+  ): Promise<number> {
+    return this.filterItems(query, isActive, verificationStatus).length;
   }
 
-  private filterItems(query: string, isActive?: boolean): Merchant[] {
+  private filterItems(
+    query: string,
+    isActive?: boolean,
+    verificationStatus?: MerchantVerificationStatus,
+  ): Merchant[] {
     const trimmed = query.trim().toLowerCase();
     const digitsOnly = trimmed.replace(/\D/g, "");
 
     return this.items
       .filter((merchant) => {
         if (isActive !== undefined && merchant.is_active !== isActive) {
+          return false;
+        }
+        if (
+          verificationStatus !== undefined &&
+          merchant.verification_status !== verificationStatus
+        ) {
           return false;
         }
         if (!trimmed) return true;

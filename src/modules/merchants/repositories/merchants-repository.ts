@@ -1,4 +1,4 @@
-import { Merchant, Prisma } from "@prisma/client";
+import { Merchant, MerchantVerificationStatus, Prisma } from "@prisma/client";
 
 export interface NearbyMerchantsParams {
   latitude: number;
@@ -15,6 +15,11 @@ export interface IMerchantsRepository {
     query: string,
     page: number,
     isActive?: boolean,
+    verificationStatus?: MerchantVerificationStatus,
   ): Promise<Merchant[]>;
-  countMany(query: string, isActive?: boolean): Promise<number>;
+  countMany(
+    query: string,
+    isActive?: boolean,
+    verificationStatus?: MerchantVerificationStatus,
+  ): Promise<number>;
 }

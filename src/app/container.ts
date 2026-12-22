@@ -128,7 +128,7 @@ export function createTestContainer(): TestContainerContext {
   const usersRepository = new InMemoryUsersRepository();
   const tokensRepository = new InMemoryTokensRepository(usersRepository);
   const merchantsRepository = new InMemoryMerchantsRepository();
-  const auditsRepository = new InMemoryAuditsRepository();
+  const auditsRepository = new InMemoryAuditsRepository(merchantsRepository);
   const hashProvider = new FakeHashProvider();
   const piiCipher = new FakePiiCipherProvider();
   const storageProvider = new InMemoryStorageProvider();

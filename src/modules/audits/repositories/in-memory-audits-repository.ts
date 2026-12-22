@@ -1,5 +1,10 @@
 import { Audit, AuditDecisionLog, Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
+import { InMemoryMerchantsRepository } from "~/modules/merchants/repositories/in-memory-merchants-repository";
+import {
+  AUDIT_TO_MERCHANT_STATUS,
+  DecisionStatus,
+} from "../domain/audit-state-machine";
 import {
   IAuditsRepository,
   RecordAuditDecisionInput,
@@ -17,6 +22,10 @@ function isSameUtcDate(a: Date, b: Date): boolean {
 export class InMemoryAuditsRepository implements IAuditsRepository {
   public items: Audit[] = [];
   public decisionLogs: AuditDecisionLog[] = [];
+
+  constructor(
+    private readonly merchantsRepository?: InMemoryMerchantsRepository,
+  ) {}
 
   async create(data: Prisma.AuditUncheckedCreateInput): Promise<Audit> {
     const now = new Date();
@@ -162,6 +171,19 @@ export class InMemoryAuditsRepository implements IAuditsRepository {
       created_at: new Date(),
     };
     this.decisionLogs.push(decisionLog);
+
+    if (this.merchantsRepository) {
+      const merchant = await this.merchantsRepository.findById(
+        audit.merchant_id,
+      );
+      if (merchant) {
+        merchant.verification_status =
+          AUDIT_TO_MERCHANT_STATUS[newStatus as DecisionStatus];
+        merchant.verified_at = newStatus === "APPROVED" ? new Date() : null;
+        merchant.last_decision_audit_id = audit.id;
+        await this.merchantsRepository.save(merchant);
+      }
+    }
 
     return { audit: updatedAudit, decisionLog };
   }
