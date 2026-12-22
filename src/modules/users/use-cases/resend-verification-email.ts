@@ -1,5 +1,6 @@
 import dayjs from "dayjs";
 import { IMailProvider } from "~/infra/mail/mail-provider";
+import { escapeHtml } from "~/shared/security/escape-html";
 import { ITokensRepository } from "../repositories/tokens-repository";
 import { IUsersRepository } from "../repositories/users-repository";
 
@@ -40,7 +41,7 @@ export class ResendVerificationEmailUseCase {
       subject: "[FieldVerify] Verify your email address",
       body: `
         <div style="font-family: sans-serif; font-size: 16px; color: #111;">
-          <h1>Hello, ${user.name}!</h1>
+          <h1>Hello, ${escapeHtml(user.name)}!</h1>
           <p>You requested a new email verification link for FieldVerify.</p>
           <p><a href="${verifyLink}">Verify my email</a></p>
           <p>This link expires in 24 hours. If you did not request this, you can safely ignore this email.</p>

@@ -12,7 +12,8 @@ export class PrismaTokensRepository implements ITokensRepository {
   }
 
   async delete(id: string): Promise<void> {
-    await prisma.token.delete({ where: { id } });
+    //change to deleteMany to prevents double-click with expired token
+    await prisma.token.deleteMany({ where: { id } });
   }
 
   async deleteManyByUserAndType(

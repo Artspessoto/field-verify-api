@@ -22,7 +22,10 @@ export class NodemailerMailProvider implements IMailProvider {
     }
 
     if (!this.initPromise) {
-      this.initPromise = this.createTransporter();
+      this.initPromise = this.createTransporter().catch((err) => {
+        this.initPromise = null;
+        throw err;
+      });
     }
 
     this.client = await this.initPromise;

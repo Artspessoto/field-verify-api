@@ -7,6 +7,7 @@ import {
   ResourceNotFoundError,
   UserAlreadyExistsError,
 } from "~/shared/errors/domain-errors";
+import { escapeHtml } from "~/shared/security/escape-html";
 import { ITokensRepository } from "../repositories/tokens-repository";
 import { IUsersRepository } from "../repositories/users-repository";
 
@@ -92,7 +93,7 @@ export class UpdateUserProfileUseCase {
         subject: "[FieldVerify] Confirm your new email address",
         body: `
           <div style="font-family: sans-serif; font-size: 16px; color: #111;">
-            <h1>Hello, ${updatedUser.name}!</h1>
+            <h1>Hello, ${escapeHtml(updatedUser.name)}!</h1>
             <p>Your account email was updated. Please confirm your new address:</p>
             <p><a href="${verifyLink}">Verify my email</a></p>
             <p>This link expires in 24 hours.</p>

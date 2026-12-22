@@ -7,6 +7,7 @@ import {
   DocumentAlreadyInUseError,
   UserAlreadyExistsError,
 } from "~/shared/errors/domain-errors";
+import { escapeHtml } from "~/shared/security/escape-html";
 import { ITokensRepository } from "../repositories/tokens-repository";
 import { IUsersRepository } from "../repositories/users-repository";
 
@@ -74,7 +75,7 @@ export class RegisterUserUseCase {
       subject: "[FieldVerify] Welcome! Verify your email",
       body: `
         <div style="font-family: sans-serif; font-size: 16px; color: #111;">
-          <h1>Hello, ${user.name}!</h1>
+          <h1>Hello, ${escapeHtml(user.name)}!</h1>
           <p>Your FieldVerify account has been created.</p>
           <p>To start performing audits, please confirm your email:</p>
           <p><a href="${verifyLink}">Verify my email</a></p>

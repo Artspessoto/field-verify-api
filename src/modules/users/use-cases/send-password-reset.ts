@@ -1,5 +1,6 @@
 import dayjs from "dayjs";
 import { IMailProvider } from "~/infra/mail/mail-provider";
+import { escapeHtml } from "~/shared/security/escape-html";
 import { ITokensRepository } from "../repositories/tokens-repository";
 import { IUsersRepository } from "../repositories/users-repository";
 
@@ -40,7 +41,7 @@ export class SendPasswordResetUseCase {
       subject: "[FieldVerify] Password Reset",
       body: `
         <div style="font-family: sans-serif; font-size: 16px; color: #111;">
-          <h1>Hello, ${user.name}</h1>
+          <h1>Hello, ${escapeHtml(user.name)}</h1>
           <p>You requested a password reset for FieldVerify.</p>
           <p>Click the link below to reset your password:</p>
           <p><a href="${resetLink}">Reset my password</a></p>

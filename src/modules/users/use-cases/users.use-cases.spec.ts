@@ -348,5 +348,30 @@ describe("Users Module Use Cases", () => {
         ctx.container.users.getUserProfile.execute({ userId: "missing" }),
       ).rejects.toBeInstanceOf(ResourceNotFoundError);
     });
+
+    it("escapes HTML in user names across outgoing emails", async () => {
+      const maliciousName = '<a href="https://evil.test">Click</a> & Co';
+      const { user } = await ctx.container.users.registerUser.execute({
+        name: maliciousName,
+        email: "xss@test.com",
+        document: "52998224725",
+        password: "StrongPassword123",
+      });
+
+      const escaped =
+        "&lt;a href=&quot;https://evil.test&quot;&gt;Click&lt;/a&gt; &amp; Co";
+      expect(ctx.mailProvider.sentMessages[0].body).toContain(escaped);
+      expect(ctx.mailProvider.sentMessages[0].body).not.toContain(
+        maliciousName,
+      );
+
+      await ctx.container.users.sendPasswordReset.execute({
+        email: user.email,
+      });
+      expect(ctx.mailProvider.sentMessages.at(-1)?.body).toContain(escaped);
+      expect(ctx.mailProvider.sentMessages.at(-1)?.body).not.toContain(
+        maliciousName,
+      );
+    });
   });
 });

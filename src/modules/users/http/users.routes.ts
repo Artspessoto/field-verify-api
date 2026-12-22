@@ -136,7 +136,7 @@ export async function usersRoutes(
 
   typedApp.patch(
     "/users/verify-email",
-    { schema: verifyEmailDoc },
+    { schema: verifyEmailDoc, config: strictAuthRateLimit },
     async (request, reply) => {
       await usersModule.verifyEmail.execute({
         tokenString: request.body.token,
@@ -147,7 +147,7 @@ export async function usersRoutes(
 
   typedApp.patch(
     "/users/password/reset",
-    { schema: resetPasswordDoc },
+    { schema: resetPasswordDoc, config: strictAuthRateLimit },
     async (request, reply) => {
       await usersModule.resetPassword.execute({
         tokenString: request.body.token,

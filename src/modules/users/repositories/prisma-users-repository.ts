@@ -42,16 +42,7 @@ export class PrismaUsersRepository implements IUsersRepository {
     isActive?: boolean,
   ): Promise<User[]> {
     return prisma.user.findMany({
-      where: {
-        role,
-        is_active: isActive,
-        OR: query
-          ? [
-              { name: { contains: query, mode: "insensitive" } },
-              { email: { contains: query, mode: "insensitive" } },
-            ]
-          : undefined,
-      },
+      where: this.buildSearchWhere(query, role, isActive),
       orderBy: { created_at: "desc" },
       take: 20,
       skip: (page - 1) * 20,
@@ -64,16 +55,26 @@ export class PrismaUsersRepository implements IUsersRepository {
     isActive?: boolean,
   ): Promise<number> {
     return prisma.user.count({
-      where: {
-        role,
-        is_active: isActive,
-        OR: query
-          ? [
-              { name: { contains: query, mode: "insensitive" } },
-              { email: { contains: query, mode: "insensitive" } },
-            ]
-          : undefined,
-      },
+      where: this.buildSearchWhere(query, role, isActive),
     });
+  }
+
+  private buildSearchWhere(
+    query: string,
+    role?: Role,
+    isActive?: boolean,
+  ): Prisma.UserWhereInput {
+    const trimmed = query.trim();
+
+    return {
+      role,
+      is_active: isActive,
+      OR: trimmed
+        ? [
+            { name: { contains: trimmed, mode: "insensitive" } },
+            { email: { contains: trimmed, mode: "insensitive" } },
+          ]
+        : undefined,
+    };
   }
 }
